@@ -71,7 +71,7 @@ func Transpile(input []byte) ([]byte, error) {
 	var problems ValidationErrors
 	for _, key := range sortedKeys(document) {
 		switch key {
-		case "users", "ntp", "write_files", "bootcmd", "runcmd":
+		case "users", "ntp", "write_files", "bootcmd", "runcmd", "disk_setup":
 		default:
 			problems = append(problems, problem(file, key, "unsupported field"))
 		}
@@ -86,6 +86,8 @@ func Transpile(input []byte) ([]byte, error) {
 	generatedFiles := append(append(users.Files, ntpFiles...), commandFiles...)
 	writtenFiles, fileProblems := parseWriteFiles(document, file, generatedFiles)
 	problems = append(problems, fileProblems...)
+	disks, diskProblems := parseDiskSetup(document, file)
+	problems = append(problems, diskProblems...)
 	if len(problems) > 0 {
 		return nil, problems
 	}
@@ -93,6 +95,7 @@ func Transpile(input []byte) ([]byte, error) {
 	config := schema.Config{Variant: variant, Version: version}
 	config.Passwd.Groups = users.Groups
 	config.Passwd.Users = users.Users
+	config.Storage.Disks = disks
 	config.Storage.Files = append(generatedFiles, writtenFiles...)
 	config.Systemd.Units = commandUnits
 	out, err := yaml.MarshalWithOptions(config, yaml.OmitZero(), yaml.Indent(2), yaml.IndentSequence(true))
