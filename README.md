@@ -43,7 +43,7 @@ bt cloud-config.yaml > butane.yaml
 # or: cat cloud-config.yaml | bt -o butane.yaml
 ```
 
-`bt` currently converts the Cluster API `users`, `ntp`, `bootcmd`, `runcmd`, `disk_setup`, `fs_setup`, and plain `write_files` subsets.
+`bt` currently converts the Cluster API `users`, `ntp`, `bootcmd`, `runcmd`, `disk_setup`, `fs_setup`, `mounts`, and plain `write_files` subsets.
 
 | cloud-config stanza | Status | Butane output |
 | ------------------- | ------ | ------------- |
@@ -54,7 +54,7 @@ bt cloud-config.yaml > butane.yaml
 | `ntp` | Supported | A generated timesyncd configuration file |
 | `disk_setup` | Supported | `storage.disks` |
 | `fs_setup` | Supported | `storage.filesystems` |
-| `mounts` | Unsupported | Planned filesystems or systemd mount units |
+| `mounts` | Supported | Enabled systemd mount units in `systemd.units` |
 
 | cloud-config field    | Butane output |
 | --------------------- | ------------- |
