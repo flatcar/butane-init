@@ -29,6 +29,7 @@ disk_setup:
     layout: false
     overwrite: true
 `
+
 	// overwrite never wipes the table, and layout: false leaves the device alone.
 	want := `version: 1.1.0
 variant: flatcar
@@ -47,10 +48,12 @@ storage:
         - number: 1
       wipe_table: false
 `
+
 	got, err := transpile.Transpile([]byte(input))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if string(got) != want {
 		t.Fatalf("output mismatch\nwant:\n%s\ngot:\n%s", want, got)
 	}
@@ -71,6 +74,7 @@ func TestTranspileDiskSetupPreservesDefaults(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			if string(out) != "version: 1.1.0\nvariant: flatcar\n" {
 				t.Fatalf("expected no disks, got:\n%s", out)
 			}
@@ -97,6 +101,7 @@ func TestTranspileRejectsInvalidDiskSetup(t *testing.T) {
 		{"unclean device path", "disk_setup: {/dev//sdb: {table_type: gpt, layout: true}}", "disk_setup.'/dev//sdb'"},
 		{"unsupported field while unpartitioned", "disk_setup: {/dev/sdb: {layout: false, device: /dev/sdc}}", "disk_setup.'/dev/sdb'.device"},
 	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			out, err := transpile.Transpile([]byte("#cloud-config\n" + tt.stanza + "\n"))
@@ -104,6 +109,7 @@ func TestTranspileRejectsInvalidDiskSetup(t *testing.T) {
 			if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
 				t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
 			}
+
 			if problems[0].Path != tt.path || problems[0].Line != 2 || problems[0].Column == 0 {
 				t.Fatalf("expected located error for %s; got %+v", tt.path, problems[0])
 			}
