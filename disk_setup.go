@@ -34,7 +34,7 @@ func parseDiskSetup(document map[string]any, file *ast.File) ([]base.Disk, Valid
 
 		fields, ok := devices[device].(map[string]any)
 		if !ok {
-			problems = append(problems, problem(file, fieldPath, "must be an object"))
+			problems = append(problems, problem(file, fieldPath, "must be a disk definition object with layout and optional table_type and overwrite fields"))
 			continue
 		}
 

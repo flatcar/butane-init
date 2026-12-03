@@ -89,7 +89,7 @@ func TestTranspileRejectsInvalidDiskSetup(t *testing.T) {
 		path   string
 	}{
 		{"stanza must be an object", "disk_setup: [/dev/sdb]", "disk_setup"},
-		{"definition must be an object", "disk_setup: {/dev/sdb: true}", "disk_setup.'/dev/sdb'"},
+		{"device requires a disk definition object", "disk_setup: {/dev/sdb: true}", "disk_setup.'/dev/sdb'"},
 		{"default mbr table", "disk_setup: {/dev/sdb: {layout: true}}", "disk_setup.'/dev/sdb'.table_type"},
 		{"explicit mbr table", "disk_setup: {/dev/sdb: {table_type: mbr, layout: true}}", "disk_setup.'/dev/sdb'.table_type"},
 		{"unknown table type", "disk_setup: {/dev/sdb: {table_type: GPT, layout: false}}", "disk_setup.'/dev/sdb'.table_type"},
