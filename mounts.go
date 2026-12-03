@@ -18,15 +18,15 @@ var mountDefaults = []string{"", "", "auto", "defaults,nofail,x-systemd.after=cl
 
 // Compile once, used for validation
 var (
-	// Checks LABEL= and UUID= device identifiers.
+	// Matches LABEL= or UUID= followed by one or more ASCII letters, digits, dots, underscores, or hyphens.
 	mountTag = regexp.MustCompile(`^(LABEL|UUID)=([A-Za-z0-9._-]+)$`)
-	// Checks supported partition paths, such as /dev/sdb1.
+	// Matches /dev/ plus sd/hd/vd (optional x prefix) and lowercase letters, or nvme<n>n<n>/mmcblk<n> with p, then a partition number without a leading zero.
 	mountPartition = regexp.MustCompile(`^/dev/(x?[shv]d[a-z]+[1-9][0-9]*|(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)p[1-9][0-9]*)$`)
-	// Checks absolute mount paths and their allowed characters.
+	// Requires slash-separated, nonempty segments of ASCII letters, digits, dots, underscores, or hyphens; no trailing slash.
 	mountPoint = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+$`)
-	// Checks allowed characters in mount options.
+	// Allows one or more ASCII letters, digits, or _ . : = / + @ - characters; excludes commas and whitespace.
 	mountOption = regexp.MustCompile(`^[A-Za-z0-9_.:=/+@-]+$`)
-	// Checks x-systemd.after= options for supported unit names.
+	// Requires x-systemd.after= followed by ASCII letters, digits, or : _ . @ - and a .service/.socket/.target/.mount/.device/.path/.timer/.swap suffix.
 	mountAfter = regexp.MustCompile(`^x-systemd\.after=([A-Za-z0-9:_.@-]+\.(service|socket|target|mount|device|path|timer|swap))$`)
 )
 
