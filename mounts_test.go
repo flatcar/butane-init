@@ -174,3 +174,34 @@ func TestTranspileMountsAllowHidingWriteFiles(t *testing.T) {
 		t.Fatalf("expected a mount over a written file: %v\n%s", err, out)
 	}
 }
+
+func TestTranspileMountsProtectSSHKeys(t *testing.T) {
+	for _, tt := range []struct {
+		name, user, mount string
+		reject            bool
+	}{
+		{"default home", "name: alice, ssh_authorized_keys: [example-key]", "/home/alice/.ssh", true},
+		{"explicit home", "name: alice, homedir: /srv/alice, ssh_authorized_keys: [example-key]", "/srv/alice/.ssh", true},
+		{"key directory", "name: alice, ssh_authorized_keys: [example-key]", "/home/alice/.ssh/authorized_keys.d", true},
+		{"unrelated directory", "name: alice, ssh_authorized_keys: [example-key]", "/home/alice/data", false},
+		{"no configured keys", "name: alice", "/home/alice/.ssh", false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			input := "#cloud-config\nmounts: [[LABEL=data, " + tt.mount + "]]\nusers: [{" + tt.user + "}]\n"
+			out, err := transpile.Transpile([]byte(input))
+			if !tt.reject {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			var problems transpile.ValidationErrors
+			if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
+				t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
+			}
+			if problems[0].Path != "mounts[0][1]" || problems[0].Line != 2 || problems[0].Column == 0 {
+				t.Fatalf("expected located mount-point error; got %+v", problems[0])
+			}
+		})
+	}
+}

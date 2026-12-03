@@ -3,6 +3,7 @@ package transpile
 
 import (
 	"fmt"
+	"path"
 	"sort"
 	"strings"
 
@@ -100,6 +101,10 @@ func Transpile(input []byte) ([]byte, error) {
 			home = *user.HomeDir
 		}
 		provisioned = append(provisioned, home)
+		if len(user.SSHAuthorizedKeys) > 0 {
+			// Flatcar Ignition writes keys here before the mount units run.
+			provisioned = append(provisioned, path.Join(home, ".ssh", "authorized_keys.d", "flatcar-ignition"))
+		}
 	}
 	for _, generated := range generatedFiles {
 		provisioned = append(provisioned, generated.Path)
