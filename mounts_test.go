@@ -39,7 +39,6 @@ mounts:
 		t.Fatal(err)
 	}
 	want := []struct{ name, contents string }{
-		// cloud-init's default fields: auto type, nofail and _netdev options, and fsck.
 		{`var-lib-etcddisk.mount`, `[Unit]
 Before=butane-init-runcmd.service
 After=cloud-init-network.service
@@ -54,7 +53,6 @@ Options=defaults,nofail,x-systemd.after=cloud-init-network.service,_netdev
 [Install]
 WantedBy=remote-fs.target
 `},
-		// The later fail overrides nofail; pass 0 skips fsck.
 		{`mnt-data\x2d1.mount`, `[Unit]
 Before=butane-init-runcmd.service
 After=data-ready.service
@@ -92,7 +90,6 @@ RequiredBy=local-fs.target
 		}
 	}
 
-	// Omitted fields must match cloud-init's spelled-out defaults exactly.
 	short, err := transpile.Transpile([]byte("#cloud-config\nmounts: [[LABEL=etcd_disk, /var/lib/etcddisk]]\n"))
 	if err != nil {
 		t.Fatal(err)
