@@ -34,10 +34,12 @@ mounts:
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	var config schema.Config
 	if err := yaml.Unmarshal(out, &config); err != nil {
 		t.Fatal(err)
 	}
+
 	want := []struct{ name, contents string }{
 		{`var-lib-etcddisk.mount`, `[Unit]
 Before=butane-init-runcmd.service
@@ -81,9 +83,11 @@ Type=ext4
 RequiredBy=local-fs.target
 `},
 	}
+
 	if len(config.Systemd.Units) != len(want) || len(config.Storage.Files) != 0 || len(config.Storage.Filesystems) != 0 {
 		t.Fatalf("expected only %d mount units, got:\n%s", len(want), out)
 	}
+
 	for i, unit := range config.Systemd.Units {
 		if unit.Name != want[i].name || unit.Enabled == nil || !*unit.Enabled || unit.Contents == nil || *unit.Contents != want[i].contents {
 			t.Errorf("unit %d = %s enabled=%v:\n%v\nwant %s:\n%s", i, unit.Name, unit.Enabled, unit.Contents, want[i].name, want[i].contents)
@@ -94,6 +98,7 @@ RequiredBy=local-fs.target
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	explicit, err := transpile.Transpile([]byte("#cloud-config\nmounts: [[LABEL=etcd_disk, /var/lib/etcddisk, auto, 'defaults,nofail,x-systemd.after=cloud-init-network.service,_netdev', '0', '2']]\n"))
 	if err != nil || string(short) != string(explicit) {
 		t.Fatalf("default fields differ: %v\n%s\nwant:\n%s", err, explicit, short)
@@ -149,13 +154,16 @@ func TestTranspileRejectsInvalidMounts(t *testing.T) {
 		{"dump", "mounts: [[LABEL=data, /data, auto, defaults, 1]]", "mounts[0][4]"},
 		{"pass out of range", "mounts: [[LABEL=data, /data, auto, defaults, 0, 3]]", "mounts[0][5]"},
 	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			out, err := transpile.Transpile([]byte("#cloud-config\n" + tt.stanza + "\n"))
+
 			var problems transpile.ValidationErrors
 			if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
 				t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
 			}
+
 			if problems[0].Path != tt.path || problems[0].Line != 2 || problems[0].Column == 0 {
 				t.Fatalf("expected located error for %s; got %+v", tt.path, problems[0])
 			}
@@ -192,10 +200,12 @@ func TestTranspileMountsProtectSSHKeys(t *testing.T) {
 				}
 				return
 			}
+
 			var problems transpile.ValidationErrors
 			if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
 				t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
 			}
+
 			if problems[0].Path != "mounts[0][1]" || problems[0].Line != 2 || problems[0].Column == 0 {
 				t.Fatalf("expected located mount-point error; got %+v", problems[0])
 			}
@@ -211,10 +221,12 @@ func TestTranspileRejectsMountQuotaOptions(t *testing.T) {
 		t.Run(option, func(t *testing.T) {
 			input := "#cloud-config\nmounts: [[LABEL=data, /data, ext4, 'defaults," + option + "', 0, 0]]\n"
 			out, err := transpile.Transpile([]byte(input))
+
 			var problems transpile.ValidationErrors
 			if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
 				t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
 			}
+
 			if problems[0].Path != "mounts[0][3]" || problems[0].Line != 2 || problems[0].Column == 0 || !strings.Contains(problems[0].Message, "quota option") {
 				t.Fatalf("expected located quota-option error; got %+v", problems[0])
 			}

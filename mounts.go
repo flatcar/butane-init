@@ -20,6 +20,7 @@ var (
 	// cloud-init passes tags through to fstab unchanged. The character set
 	// needs no escaping in udev symlinks, unit names, or unit files.
 	mountTag = regexp.MustCompile(`^(LABEL|UUID)=([A-Za-z0-9._-]+)$`)
+
 	// Partition nodes are also kept verbatim. cloud-init replaces a whole disk,
 	// or a symlink to one, with its first partition if that exists at boot.
 	mountPartition = regexp.MustCompile(`^/dev/(x?[shv]d[a-z]+[1-9][0-9]*|(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)p[1-9][0-9]*)$`)
@@ -40,13 +41,16 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 	if !exists {
 		return nil, nil
 	}
+
 	items, ok := raw.([]any)
 	if !ok {
 		return nil, ValidationErrors{problem(file, "mounts", "must be a list")}
 	}
+
 	var units []base.Unit
 	var problems ValidationErrors
 	names := map[string]bool{}
+
 	for i, item := range items {
 		entryPath := fmt.Sprintf("mounts[%d]", i)
 		fields, ok := item.([]any)
@@ -54,6 +58,7 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 			problems = append(problems, problem(file, entryPath, "must be a list of 2 to 6 fields: device, mount point, type, options, dump, and pass"))
 			continue
 		}
+
 		values := append([]string(nil), mountDefaults...)
 		valid := true
 		for j, field := range fields {
@@ -62,16 +67,20 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 			if number, isNumber := field.(uint64); isNumber && j >= 4 {
 				value, isString = strconv.FormatUint(number, 10), true
 			}
+
 			if !isString || value == "" {
 				problems = append(problems, problem(file, fmt.Sprintf("%s[%d]", entryPath, j), "must be a non-empty string"))
 				valid = false
 				continue
 			}
+
 			values[j] = value
 		}
+
 		if !valid {
 			continue
 		}
+
 		fieldProblem := func(j int, message string) {
 			problems = append(problems, problem(file, fmt.Sprintf("%s[%d]", entryPath, j), message))
 		}
@@ -98,6 +107,7 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 		} else if names[name] {
 			fieldProblem(1, "duplicates an earlier mount point")
 		}
+
 		names[name] = true
 
 		switch format {
@@ -113,6 +123,7 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 		for option := range strings.SplitSeq(options, ",") {
 			optionName, _, _ := strings.Cut(option, "=")
 			dependency := mountAfter.FindStringSubmatch(option)
+
 			switch {
 			case !mountOption.MatchString(option):
 				fieldProblem(3, "must be comma-separated mount options of ASCII letters, digits, and _.:=/+@-")
@@ -135,30 +146,36 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 		if values[4] != "0" {
 			fieldProblem(4, "must be 0")
 		}
+
 		pass := values[5]
 		if pass != "0" && pass != "1" && pass != "2" {
 			fieldProblem(5, "must be 0, 1, or 2")
 		}
 
 		var contents strings.Builder
+
 		// cloud-init mounts before runcmd starts; nofail mounts are not ordered
 		// before local-fs.target or remote-fs.target, so order runcmd explicitly.
 		contents.WriteString("[Unit]\nBefore=butane-init-runcmd.service\n")
 		for _, dependency := range after {
 			fmt.Fprintf(&contents, "After=%s\n", dependency)
 		}
+
 		if pass != "0" {
 			fsck := "systemd-fsck@" + unit.UnitNamePathEscape(what) + ".service"
 			fmt.Fprintf(&contents, "Requires=%s\nAfter=%s\n", fsck, fsck)
 		}
+
 		fmt.Fprintf(&contents, "\n[Mount]\nWhat=%s\nWhere=%s\n", what, where)
 		if format != "auto" {
 			fmt.Fprintf(&contents, "Type=%s\n", format)
 		}
+
 		// systemd reads nofail and _netdev from Options= itself.
 		if options != "defaults" {
 			fmt.Fprintf(&contents, "Options=%s\n", options)
 		}
+
 		install, target := "RequiredBy", "local-fs.target"
 		if nofail {
 			install = "WantedBy"
@@ -167,13 +184,16 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 			target = "remote-fs.target"
 		}
 		fmt.Fprintf(&contents, "\n[Install]\n%s=%s\n", install, target)
+
 		text := contents.String()
 		enabled := true
 		units = append(units, base.Unit{Name: name, Enabled: &enabled, Contents: &text})
 	}
+
 	if len(problems) > 0 {
 		return nil, problems
 	}
+
 	return units, nil
 }
 
