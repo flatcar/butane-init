@@ -13,12 +13,11 @@ import (
 	"github.com/goccy/go-yaml/ast"
 )
 
-// cloud-init 26.2 fills omitted fields from these mount_default_fields.
+// Defaults for omitted mount fields, matching cloud-init 26.2.
 var mountDefaults = []string{"", "", "auto", "defaults,nofail,x-systemd.after=cloud-init-network.service,_netdev", "0", "2"}
 
 var (
-	// cloud-init passes tags through to fstab unchanged. The character set
-	// needs no escaping in udev symlinks, unit names, or unit files.
+	// Restrict LABEL and UUID values to characters safe in device paths and unit files.
 	mountTag = regexp.MustCompile(`^(LABEL|UUID)=([A-Za-z0-9._-]+)$`)
 
 	// Partition nodes are also kept verbatim. cloud-init replaces a whole disk,
