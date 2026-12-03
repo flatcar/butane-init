@@ -91,7 +91,7 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 		} else if strings.HasPrefix(device, "LABEL=") || strings.HasPrefix(device, "UUID=") {
 			fieldProblem(0, "label or UUID must contain only ASCII letters, digits, '.', '_', and '-'")
 		} else if !mountPartition.MatchString(device) {
-			fieldProblem(0, "must be LABEL=, UUID=, or a partition such as /dev/sdb1 or /dev/nvme1n1p1: cloud-init resolves aliases and short names at boot, and replaces a whole disk with its first partition when one exists")
+			fieldProblem(0, "must be LABEL=<label>, UUID=<uuid>, or a partition path such as /dev/sdb1")
 		}
 
 		name := unit.UnitNamePathEscape(where) + ".mount"
