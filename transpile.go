@@ -80,8 +80,10 @@ func Transpile(input []byte) ([]byte, error) {
 
 	users, userProblems := parseUsers(document, file)
 	problems = append(problems, userProblems...)
+
 	ntpFiles, ntpProblems := parseNTP(document, file)
 	problems = append(problems, ntpProblems...)
+
 	commandFiles, commandUnits, commandProblems := parseCommands(document, file)
 	problems = append(problems, commandProblems...)
 	generatedFiles := append(append(users.Files, ntpFiles...), commandFiles...)
@@ -92,6 +94,7 @@ func Transpile(input []byte) ([]byte, error) {
 	filesystems, fsProblems := parseFSSetup(document, file)
 	problems = append(problems, fsProblems...)
 
+
 	// cloud-init applies users and ntp after mounting, so a mount must not
 	// hide what they create. write_files runs before mounts in both.
 	var provisioned []string
@@ -100,17 +103,21 @@ func Transpile(input []byte) ([]byte, error) {
 		if user.HomeDir != nil {
 			home = *user.HomeDir
 		}
+
 		provisioned = append(provisioned, home)
 		if len(user.SSHAuthorizedKeys) > 0 {
 			// Flatcar Ignition writes keys here before the mount units run.
 			provisioned = append(provisioned, path.Join(home, ".ssh", "authorized_keys.d", "flatcar-ignition"))
 		}
 	}
+
 	for _, generated := range generatedFiles {
 		provisioned = append(provisioned, generated.Path)
 	}
+
 	units, mountProblems := parseMounts(document, file, provisioned)
 	problems = append(problems, mountProblems...)
+
 	if len(problems) > 0 {
 		return nil, problems
 	}
@@ -120,8 +127,10 @@ func Transpile(input []byte) ([]byte, error) {
 	config.Passwd.Users = users.Users
 	config.Storage.Disks = disks
 	config.Storage.Files = append(generatedFiles, writtenFiles...)
+
 	config.Storage.Filesystems = filesystems
 	config.Systemd.Units = append(commandUnits, units...)
+
 	out, err := yaml.MarshalWithOptions(config, yaml.OmitZero(), yaml.Indent(2), yaml.IndentSequence(true))
 	if err != nil {
 		return nil, fmt.Errorf("encode Butane config: %w", err)
