@@ -71,7 +71,7 @@ func Transpile(input []byte) ([]byte, error) {
 	var problems ValidationErrors
 	for _, key := range sortedKeys(document) {
 		switch key {
-		case "users", "ntp", "write_files", "bootcmd", "runcmd", "disk_setup":
+		case "users", "ntp", "write_files", "bootcmd", "runcmd", "disk_setup", "fs_setup":
 		default:
 			problems = append(problems, problem(file, key, "unsupported field"))
 		}
@@ -88,6 +88,8 @@ func Transpile(input []byte) ([]byte, error) {
 	problems = append(problems, fileProblems...)
 	disks, diskProblems := parseDiskSetup(document, file)
 	problems = append(problems, diskProblems...)
+	filesystems, fsProblems := parseFSSetup(document, file)
+	problems = append(problems, fsProblems...)
 	if len(problems) > 0 {
 		return nil, problems
 	}
@@ -98,6 +100,7 @@ func Transpile(input []byte) ([]byte, error) {
 	config.Storage.Disks = disks
 	config.Storage.Files = append(generatedFiles, writtenFiles...)
 	config.Systemd.Units = commandUnits
+	config.Storage.Filesystems = filesystems
 	out, err := yaml.MarshalWithOptions(config, yaml.OmitZero(), yaml.Indent(2), yaml.IndentSequence(true))
 	if err != nil {
 		return nil, fmt.Errorf("encode Butane config: %w", err)
