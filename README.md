@@ -50,11 +50,11 @@ silently discarded.
 
 | cloud-config stanza | Status | Butane output |
 | ------------------- | ------ | ------------- |
-| `users` | Supported Cluster API subset | `passwd`, plus generated `storage.files` |
-| `write_files` | Supported plain-file subset | `storage.files`, including tmpfiles rules for `/run` |
-| `runcmd` | Supported Cluster API subset | A generated script and once-per-instance systemd unit |
-| `bootcmd` | Supported Cluster API subset | A generated script and every-boot systemd unit |
-| `ntp` | Supported Cluster API subset | A generated timesyncd configuration file |
+| `users` | Supported | `passwd`, plus generated `storage.files` |
+| `write_files` | Supported | `storage.files`, including tmpfiles rules for `/run` |
+| `runcmd` | Supported | A generated script and once-per-instance systemd unit |
+| `bootcmd` | Supported | A generated script and every-boot systemd unit |
+| `ntp` | Supported | A generated timesyncd configuration file |
 | `disk_setup` | Unsupported | Planned storage configuration |
 | `fs_setup` | Unsupported | Planned `storage.filesystems` |
 | `mounts` | Unsupported | Planned filesystems or systemd mount units |
@@ -98,7 +98,7 @@ Ignition writes the drop-in before sshd starts.
 `write_files` accepts a list of objects with these fields, using the Cluster API
 v1.11.1 cloud-config vocabulary:
 
-| Field | Supported values |
+| Field | Supported |
 | ----- | ---------------- |
 | `path` | Required clean absolute file path: no `.`/`..` components, repeated slashes, trailing slash, or control characters |
 | `content` | Plain string, preserved exactly; omitted or `''` creates an empty file; null and binary values are rejected |
