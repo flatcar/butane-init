@@ -23,8 +23,7 @@ Flatcar uses Butane and Ignition for provisioning. Much of the wider ecosystem s
 ### The Project
 
 A transpiler in Go that converts cloud-config YAML into Butane YAML for Flatcar
-Container Linux. Generated configurations always use `variant: flatcar`; other
-distributions, including Fedora CoreOS, are not currently supported.
+Container Linux. Generated configurations always use `variant: flatcar`.
 The transpiler implements the minimum functionality needed to support ClusterAPI worker node provisioning, and to replace [coreos-cloudinit](https://github.com/flatcar/coreos-cloudinit)
 In practice that limits the transpiler to basic Butane features such as users, groups, certificates, files and systemd units.
 
@@ -44,9 +43,7 @@ bt cloud-config.yaml > butane.yaml
 # or: cat cloud-config.yaml | bt -o butane.yaml
 ```
 
-`bt` currently converts the Cluster API `users`, `ntp`, `bootcmd`, `runcmd`, `disk_setup`, and plain `write_files` subsets. A config
-is either converted completely or rejected; unsupported fields are never
-silently discarded.
+`bt` currently converts the Cluster API `users`, `ntp`, `bootcmd`, `runcmd`, `disk_setup`, and plain `write_files` subsets.
 
 | cloud-config stanza | Status | Butane output |
 | ------------------- | ------ | ------------- |
@@ -56,8 +53,6 @@ silently discarded.
 | `bootcmd` | Supported | A generated script and every-boot systemd unit |
 | `ntp` | Supported | A generated timesyncd configuration file |
 | `disk_setup` | Supported | `storage.disks` |
-| `fs_setup` | Unsupported | Planned `storage.filesystems` |
-| `mounts` | Unsupported | Planned filesystems or systemd mount units |
 
 | cloud-config field    | Butane output |
 | --------------------- | ------------- |
@@ -107,8 +102,7 @@ v1.11.1 cloud-config vocabulary:
 
 Owner names must match `[a-zA-Z_][a-zA-Z0-9_.-]*` with an optional trailing `$`.
 Ownership does not create accounts or groups: they must exist on the target image
-or be declared in `users`. `encoding`, `append`, `defer`, `source`, and all other
-fields are rejected, even when they specify a no-op. An omitted stanza or empty
+or be declared in `users`. An omitted stanza or empty
 list generates nothing; a null stanza is rejected.
 
 Persistent files use Ignition's overwrite behavior. Targets must be regular files
@@ -125,8 +119,7 @@ rules in that reserved tmpfiles configuration. The rules create or truncate file
 after `/run` is mounted, preserve literal content using base64, and apply the
 requested mode and ownership. Each complete encoded rule must be smaller than
 1 MiB, including its escaped path and metadata; oversized runtime content is
-rejected before producing output. This internal encoding does not enable the input
-`encoding` field. The rule file is root-owned, mode 0600, and retains the content
+rejected before producing output. The rule file is root-owned, mode 0600, and retains the content
 on persistent storage: base64 is **not encryption**, and bootstrap credentials
 are not automatically removed.
 
@@ -148,8 +141,7 @@ for that. Boot and reboot behavior is verified on Flatcar 4757.2.1.
 `ntp` accepts only `enabled` (a boolean) and `servers` (a list of ASCII hostnames,
 IPv4 addresses, or bare IPv6 addresses without zone identifiers or ports).
 Server names are validated without DNS lookups; whitespace, URLs, and configuration
-syntax are rejected. Unsupported fields such as `pools`, `ntp_client`, and `config`
-are rejected even when `enabled: false`.
+syntax are rejected.
 
 With `enabled` omitted or `true`, non-empty servers produce a root-owned, mode 0644
 `/etc/systemd/timesyncd.conf.d/60-butane-init.conf` file, replacing any file at that
