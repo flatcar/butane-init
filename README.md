@@ -53,6 +53,8 @@ bt cloud-config.yaml > butane.yaml
 | `bootcmd` | Supported | A generated script and every-boot systemd unit |
 | `ntp` | Supported | A generated timesyncd configuration file |
 | `disk_setup` | Supported | `storage.disks` |
+| `fs_setup` | Unsupported | Planned `storage.filesystems` |
+| `mounts` | Unsupported | Planned filesystems or systemd mount units |
 
 | cloud-config field    | Butane output |
 | --------------------- | ------------- |
