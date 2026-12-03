@@ -20,8 +20,6 @@ var (
 	// Restrict LABEL and UUID values to characters safe in device paths and unit files.
 	mountTag = regexp.MustCompile(`^(LABEL|UUID)=([A-Za-z0-9._-]+)$`)
 
-	// Partition nodes are also kept verbatim. cloud-init replaces a whole disk,
-	// or a symlink to one, with its first partition if that exists at boot.
 	mountPartition = regexp.MustCompile(`^/dev/(x?[shv]d[a-z]+[1-9][0-9]*|(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)p[1-9][0-9]*)$`)
 	mountPoint     = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+$`)
 	mountOption    = regexp.MustCompile(`^[A-Za-z0-9_.:=/+@-]+$`)
