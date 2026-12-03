@@ -34,9 +34,7 @@ var reservedMountPoints = []string{
 	"/run", "/sbin", "/sys", "/tmp", "/usr", "/var/lock", "/var/run",
 }
 
-// parseMounts converts the Cluster API mounts subset into systemd mount units,
-// equivalent to the units systemd-fstab-generator creates from cloud-init's
-// fstab lines. provisioned lists paths that cloud-init creates after mounting.
+// provisioned lists paths that cloud-init creates after mounting.
 func parseMounts(document map[string]any, file *ast.File, provisioned []string) ([]base.Unit, ValidationErrors) {
 	raw, exists := document["mounts"]
 	if !exists {
@@ -118,7 +116,6 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 			case !mountOption.MatchString(option):
 				fieldProblem(3, "must be comma-separated mount options of ASCII letters, digits, and _.:=/+@-")
 			case option == "nofail", option == "fail":
-				// As in systemd, the last of nofail and fail wins.
 				nofail = option == "nofail"
 			case option == "_netdev":
 				network = true
@@ -177,7 +174,6 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 	return units, nil
 }
 
-// beneath reports whether target is root or lies beneath it.
 func beneath(target, root string) bool {
 	return target == root || strings.HasPrefix(target, root+"/")
 }
