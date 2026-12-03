@@ -100,6 +100,10 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 			fieldProblem(1, "must be a clean absolute path below / of ASCII letters, digits, '.', '_', and '-'")
 		} else if where == "/var" || slices.ContainsFunc(reservedMountPoints, func(reserved string) bool { return beneath(where, reserved) }) {
 			fieldProblem(1, "unsupported Flatcar system, virtual, or symlinked mount point")
+		} else if slices.ContainsFunc([]string{commandsDir, commandsState}, func(reserved string) bool {
+			return beneath(where, reserved) || beneath(reserved, where)
+		}) {
+			fieldProblem(1, "overlaps a reserved command script or state directory")
 		} else if hidden := slices.IndexFunc(provisioned, func(other string) bool { return beneath(other, where) }); hidden != -1 {
 			fieldProblem(1, fmt.Sprintf("would hide %q, which cloud-init creates after mounting", provisioned[hidden]))
 		} else if len(name) > 255 {

@@ -86,14 +86,16 @@ func Transpile(input []byte) ([]byte, error) {
 
 	commandFiles, commandUnits, commandProblems := parseCommands(document, file)
 	problems = append(problems, commandProblems...)
+
 	generatedFiles := append(append(users.Files, ntpFiles...), commandFiles...)
 	writtenFiles, fileProblems := parseWriteFiles(document, file, generatedFiles)
 	problems = append(problems, fileProblems...)
+
 	disks, diskProblems := parseDiskSetup(document, file)
 	problems = append(problems, diskProblems...)
+
 	filesystems, fsProblems := parseFSSetup(document, file)
 	problems = append(problems, fsProblems...)
-
 
 	// cloud-init applies users and ntp after mounting, so a mount must not
 	// hide what they create. write_files runs before mounts in both.
@@ -115,7 +117,7 @@ func Transpile(input []byte) ([]byte, error) {
 		provisioned = append(provisioned, generated.Path)
 	}
 
-	units, mountProblems := parseMounts(document, file, provisioned)
+	mountUnits, mountProblems := parseMounts(document, file, provisioned)
 	problems = append(problems, mountProblems...)
 
 	if len(problems) > 0 {
@@ -127,9 +129,8 @@ func Transpile(input []byte) ([]byte, error) {
 	config.Passwd.Users = users.Users
 	config.Storage.Disks = disks
 	config.Storage.Files = append(generatedFiles, writtenFiles...)
-
 	config.Storage.Filesystems = filesystems
-	config.Systemd.Units = append(commandUnits, units...)
+	config.Systemd.Units = append(commandUnits, mountUnits...)
 
 	out, err := yaml.MarshalWithOptions(config, yaml.OmitZero(), yaml.Indent(2), yaml.IndentSequence(true))
 	if err != nil {

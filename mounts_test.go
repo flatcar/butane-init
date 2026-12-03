@@ -2,6 +2,7 @@ package transpile_test
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -9,6 +10,130 @@ import (
 	"github.com/flatcar/butane-init"
 	"github.com/goccy/go-yaml"
 )
+
+func TestTranspileMountsProtectCommandPaths(t *testing.T) {
+	for _, commands := range []string{"", "bootcmd: ['echo boot']\nruncmd: ['echo run']\n"} {
+		for _, where := range []string{
+			"/opt", "/opt/butane-init", "/opt/butane-init/runcmd.sh",
+			"/var/lib", "/var/lib/butane-init", "/var/lib/butane-init/sem",
+			"/var/lib/butane-init/sem/machine/runcmd",
+		} {
+			t.Run(fmt.Sprintf("%s/commands=%t", where, commands != ""), func(t *testing.T) {
+				input := "#cloud-config\nmounts: [[LABEL=data, " + where + "]]\n" + commands
+				out, err := transpile.Transpile([]byte(input))
+				var problems transpile.ValidationErrors
+				if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
+					t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
+				}
+
+				if problems[0].Path != "mounts[0][1]" || problems[0].Line != 2 || problems[0].Column == 0 || !strings.Contains(problems[0].Message, "reserved command") {
+					t.Fatalf("expected located command-path error; got %+v", problems[0])
+				}
+			})
+		}
+	}
+
+	for _, where := range []string{"/opt/data", "/var/lib/etcddisk", "/opt/butane-init-data", "/var/lib/butane-init-data"} {
+		t.Run(where, func(t *testing.T) {
+			input := "#cloud-config\nmounts: [[LABEL=data, " + where + "]]\nruncmd: ['echo run']\n"
+			if _, err := transpile.Transpile([]byte(input)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestTranspileAllStanzas(t *testing.T) {
+	input := `#cloud-config
+users:
+  - name: alice
+    ssh_authorized_keys: [example-key]
+    sudo: ALL=(ALL) NOPASSWD:ALL
+ntp:
+  servers: [time.example.com]
+write_files:
+  - path: /etc/bootstrap-config
+    content: bootstrap
+bootcmd: ['echo boot']
+runcmd: ['test -d /var/lib/etcddisk']
+disk_setup:
+  /dev/nvme1n1:
+    table_type: gpt
+    layout: true
+fs_setup:
+  - device: /dev/nvme1n1
+    partition: 1
+    filesystem: ext4
+    label: etcd_disk
+mounts:
+  - [LABEL=etcd_disk, /var/lib/etcddisk]
+`
+	out, err := transpile.Transpile([]byte(input))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var config schema.Config
+	if err := yaml.Unmarshal(out, &config); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(config.Passwd.Users) != 1 || config.Passwd.Users[0].Name != "alice" || len(config.Passwd.Users[0].SSHAuthorizedKeys) != 1 {
+		t.Fatalf("missing configured user: %+v", config.Passwd.Users)
+	}
+
+	if len(config.Storage.Disks) != 1 || config.Storage.Disks[0].Device != "/dev/nvme1n1" || len(config.Storage.Disks[0].Partitions) != 1 || config.Storage.Disks[0].Partitions[0].Number != 1 {
+		t.Fatalf("missing disk partition: %+v", config.Storage.Disks)
+	}
+
+	if len(config.Storage.Filesystems) != 1 {
+		t.Fatalf("expected one filesystem: %+v", config.Storage.Filesystems)
+	}
+	fs := config.Storage.Filesystems[0]
+	if fs.Device != "/dev/nvme1n1p1" || fs.Format == nil || *fs.Format != "ext4" || fs.Label == nil || *fs.Label != "etcd_disk" || fs.WithMountUnit != nil && *fs.WithMountUnit {
+		t.Fatalf("unexpected filesystem: %+v", fs)
+	}
+
+	files := map[string]string{}
+	for _, file := range config.Storage.Files {
+		if file.Contents.Inline != nil {
+			files[file.Path] = *file.Contents.Inline
+		}
+	}
+	for filename, want := range map[string]string{
+		"/etc/sudoers.d/alice":                              "alice ALL=(ALL) NOPASSWD:ALL",
+		"/etc/systemd/timesyncd.conf.d/60-butane-init.conf": "NTP=time.example.com",
+		"/etc/bootstrap-config":                             "bootstrap",
+		"/opt/butane-init/bootcmd.sh":                       "echo boot",
+		"/opt/butane-init/runcmd.sh":                        "test -d /var/lib/etcddisk",
+	} {
+		if !strings.Contains(files[filename], want) {
+			t.Errorf("%s missing expected content %q", filename, want)
+		}
+	}
+
+	units := map[string]string{}
+	for _, unit := range config.Systemd.Units {
+		if unit.Enabled == nil || !*unit.Enabled || unit.Contents == nil {
+			t.Fatalf("expected enabled unit with contents: %+v", unit)
+		}
+		units[unit.Name] = *unit.Contents
+	}
+	if len(units) != 3 {
+		t.Fatalf("expected two command units and one mount unit: %+v", units)
+	}
+	for name, expected := range map[string][]string{
+		"butane-init-bootcmd.service": {"ExecStart=/opt/butane-init/bootcmd.sh"},
+		"butane-init-runcmd.service":  {"ExecStart=/opt/butane-init/runcmd.sh", "ConditionPathExists=!/var/lib/butane-init/sem/%m/runcmd"},
+		"var-lib-etcddisk.mount":      {"What=/dev/disk/by-label/etcd_disk", "Where=/var/lib/etcddisk", "Before=butane-init-runcmd.service", "WantedBy=remote-fs.target"},
+	} {
+		for _, want := range expected {
+			if !strings.Contains(units[name], want) {
+				t.Errorf("%s missing %q", name, want)
+			}
+		}
+	}
+}
 
 func TestTranspileMounts(t *testing.T) {
 	// Rendered by Cluster API's mounts template, which leaves every value unquoted.
