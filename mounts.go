@@ -16,14 +16,18 @@ import (
 // Defaults for omitted mount fields, matching cloud-init 26.2.
 var mountDefaults = []string{"", "", "auto", "defaults,nofail,x-systemd.after=cloud-init-network.service,_netdev", "0", "2"}
 
+// Compile once, used for validation
 var (
-	// Restrict LABEL and UUID values to characters safe in device paths and unit files.
+	// Checks LABEL= and UUID= device identifiers.
 	mountTag = regexp.MustCompile(`^(LABEL|UUID)=([A-Za-z0-9._-]+)$`)
-
+	// Checks supported partition paths, such as /dev/sdb1.
 	mountPartition = regexp.MustCompile(`^/dev/(x?[shv]d[a-z]+[1-9][0-9]*|(nvme[0-9]+n[0-9]+|mmcblk[0-9]+)p[1-9][0-9]*)$`)
-	mountPoint     = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+$`)
-	mountOption    = regexp.MustCompile(`^[A-Za-z0-9_.:=/+@-]+$`)
-	mountAfter     = regexp.MustCompile(`^x-systemd\.after=([A-Za-z0-9:_.@-]+\.(service|socket|target|mount|device|path|timer|swap))$`)
+	// Checks absolute mount paths and their allowed characters.
+	mountPoint = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+$`)
+	// Checks allowed characters in mount options.
+	mountOption = regexp.MustCompile(`^[A-Za-z0-9_.:=/+@-]+$`)
+	// Checks x-systemd.after= options for supported unit names.
+	mountAfter = regexp.MustCompile(`^x-systemd\.after=([A-Za-z0-9:_.@-]+\.(service|socket|target|mount|device|path|timer|swap))$`)
 )
 
 // Flatcar symlinks, read-only, virtual, and Flatcar-managed mount points.
