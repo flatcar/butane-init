@@ -72,13 +72,13 @@ func parseDiskSetup(document map[string]any, file *ast.File) ([]base.Disk, Valid
 			continue
 		}
 
-		// Partition 1 without a start, size, or type keeps any existing
-		// partition 1, like cloud-init keeps an existing layout, and otherwise
-		// fills the largest free area. The table is never wiped because
-		// cloud-init does not repartition a partitioned disk even with overwrite.
+		// Keep the partition table and any existing partition 1.
+		// If partition 1 is missing, create it in the largest free area.
 		wipe := false
 		disks = append(disks, base.Disk{
-			Device: device, WipeTable: &wipe, Partitions: []base.Partition{{Number: 1}},
+			Device:     device,
+			WipeTable:  &wipe,
+			Partitions: []base.Partition{{Number: 1}},
 		})
 	}
 
