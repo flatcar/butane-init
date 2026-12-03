@@ -111,6 +111,7 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 		var after []string
 		nofail, network := false, false
 		for option := range strings.SplitSeq(options, ",") {
+			optionName, _, _ := strings.Cut(option, "=")
 			dependency := mountAfter.FindStringSubmatch(option)
 			switch {
 			case !mountOption.MatchString(option):
@@ -121,6 +122,8 @@ func parseMounts(document map[string]any, file *ast.File, provisioned []string) 
 				network = true
 			case option == "noauto":
 				fieldProblem(3, "noauto is unsupported")
+			case slices.Contains([]string{"quota", "usrquota", "grpquota", "usrjquota", "grpjquota", "prjquota"}, optionName):
+				fieldProblem(3, fmt.Sprintf("quota option %q is unsupported: quota check and activation services are not generated", option))
 			case dependency != nil:
 				after = append(after, dependency[1])
 			case strings.HasPrefix(option, "x-systemd."), strings.HasPrefix(option, "x-initrd."), strings.HasPrefix(option, "comment=systemd."):

@@ -202,3 +202,22 @@ func TestTranspileMountsProtectSSHKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestTranspileRejectsMountQuotaOptions(t *testing.T) {
+	for _, option := range []string{
+		"quota", "usrquota", "grpquota", "prjquota",
+		"usrjquota", "grpjquota", "usrjquota=aquota.user", "grpjquota=aquota.group",
+	} {
+		t.Run(option, func(t *testing.T) {
+			input := "#cloud-config\nmounts: [[LABEL=data, /data, ext4, 'defaults," + option + "', 0, 0]]\n"
+			out, err := transpile.Transpile([]byte(input))
+			var problems transpile.ValidationErrors
+			if !errors.As(err, &problems) || len(problems) != 1 || out != nil {
+				t.Fatalf("expected one validation error and no output; got %v, %s", err, out)
+			}
+			if problems[0].Path != "mounts[0][3]" || problems[0].Line != 2 || problems[0].Column == 0 || !strings.Contains(problems[0].Message, "quota option") {
+				t.Fatalf("expected located quota-option error; got %+v", problems[0])
+			}
+		})
+	}
+}
